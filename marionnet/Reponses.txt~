@@ -1,0 +1,595 @@
+1) Lorsqu'on débranche brutalement un câble, le ping s'arrête et on a une perte de paquet.
+2) On a encore une fois une perte de paquet, on le voit avec la partie icmp_seq qui saute des paquets et donc on a une perte au finale.
+3) Le ping est mis en pause ne créant aucune perte.
+4) La seule destination possible est l'adresse d'un réseau(1.0.0.0).
+
+IPV6: voilà comment on fait des IPV6
+- ifconfig eth0 inet6 add 3ffe:ffff:0:f101::1/64
+- ifconfig eth0 inet6 add 3ffe:ffff:0:f101::2/64
+
+1) Oui, on a bien 2 adresses IPV6.
+2) m2: fe80::4:6ff:feda:67ec/64
+   m1: fe80::4:6ff:fe5b:867f/64
+   prefixe commun: fe80::4:6ff:fe
+3) Le suffixe représente la fin de la carte réseau
+4) Non, car le prof nous a montré que non
+5.1) Destination :
+::1/128                        
+3ffe:ffff:0:f101::1/128       
+3ffe:ffff:0:f101::/64          
+fe80::4:6ff:fe5b:867f/128    
+fe80::/64                     
+ff00::/8   
+::/0
+5.2) Elles sont soit dirigés vers le réseau local (lo) soit vers eth0 (la première interface ethernet)
+5.3) Puisque ce sont les routes par défauts
+
+Capture de trames 
+
+
+Configurations des adresses
+
+2) A partir de l'adresse du réseau 200.10.10.0/24
+3) La table de routage contient l'accès vers l'adresse du réseau (GATEWAY) et l'adresse par défaut
+4.1) Les données concernés par DHCP sont la demande et l'envoie de l'adresse IP à une nouvelle machine sur le serveur via BROADCAST.
+Le serveur renvoir la trame à la machine comportant l'IP et le MAC de destination.
+4.2) La durée de validité de l'adresse bail est de 1 jours (86400).
+4.3) BEAUCOUP
+
+CYCLE
+
+Les machines renvoient une erreur similaire qui est duplicate adress qui signifie que les machines ont des adresse identiques, on ne sait donc pas à quel machine on va s'adresser lorsque l'on fait un appel sur l'adresse, ceci créer donc un conflit.
+
+Les diodes clignotent de façon répété.
+
+ON peut constater que lorsqu'on rebranche le cable c1, la vitesse de transfers du paquet de m1 à m2 atteint une vitesse fulgurante, comme exemple lorsqu'on veut arrêté le ping nous ratio.
+
+SWITCH
+
+Lorsque l'on fait un ping de m1 vers m2, les leds qui clignottent sur le switch sont celles de m1 et m2.
+
+Que les machines 1 et 2 étaient dans l'exercice de leur fonction.
+
+On peut remarqué qu'il n'y a pas de différence au niveau de la vitesse lorsqu'on débranche puis rebranche contrairement à précedemment avec les hub, sinon la même erreur se produit lors du lancement tout branchement compris et les clignottement constant des diodes se fait également ressentir.
+
+FSTP
+
+Les paquets semble passer par les trois switchs avant d'arriver à m2
+(m1 -> s1 -> s3 -> s2 -> m3)
+
+FSTP 4 SWITCH
+
+1) FAIT
+
+2) Les paquets semble passer par
+(m1 -> s1 -> s3 -> m3)
+(m1 -> s1 -> s4 -> s3 -> m3)
+(m1 -> s1 -> s2 -> s3 -> m3)
+
+3) Il y a effectivement quelques pertes dû au faite que l'on débranche des liaison entre les switchs alors qu'ils possèdent encore des paquets présents sur ces trajets
+
+VLAN
+Les machines définient en temps que VLAN ne peuvent plus communiquer entre elles car d'après ce que l'on sais, 2 VLAN ne peuvent pas communiquer entre elles
+
+
+TRUNK
+
+1) Oui m1 et m2 peuvent communiquer entre elles
+2) Oui m3 et m4 peuvent communiquer entre elles
+3) Non m1 et m4 ou m3 ne peuvent pas communiquer entre elles
+4) Non m2 et m4 ou m3 ne peuvent pas communiquer entre elles
+5) Les VLAN isolent les machines puisqu'il est impossible de faire communiquer m1 ou m2 avec m3 ou m4 car 2 d'entre elles sont sur un VLAN
+
+On en vient à la même conclusion, les VLAN continuent d'isolé les 2 groupes de machines
+
+Les machines 1 et 3 peuvent communiquer entre elles ainsi que les machines 2 et 4, aussi les machines 1 et 3 ne peuvent communiquer ni avec m2 ni avec m4
+
+S1 :
+vlan/create 1
+vlan/create 2
+vlan/create 3
+vlan/create 4
+port/setvlan 1 1
+port/setvlan 2 1
+port/setvlan 3 2
+port/setvlan 4 2
+S2 :
+vlan/create 1
+vlan/create 2
+vlan/create 3
+vlan/create 4
+port/setvlan 1 1
+port/setvlan 4 2
+vlan/addport 1 3
+vlan/addport 2 4
+
+CAPTURE
+
+L'information du VLAN apparaît au niveau 08 00
+L'information du VLAN n'apparaît pas
+
+Switch 1
+# Création des VLANs
+vlan/create 1
+vlan/create 2
+
+# Association des ports aux VLANs (machines)
+port/setvlan 1 1      # m1 (VLAN 1)
+port/setvlan 2 2      # m2 (VLAN 2)
+
+# Configuration des trunks (vers S2 et S3)
+vlan/addport 1 3      # Port trunk vers S2
+vlan/addport 2 3
+
+vlan/addport 1 4      # Port trunk vers S3
+vlan/addport 2 4
+
+Switch 2
+#Création des VLANs
+vlan/create 1
+vlan/create 2
+
+# Association des ports aux VLANs (machines)
+port/setvlan 1 1      # m3 (VLAN 1)
+port/setvlan 2 2      # m4 (VLAN 2)
+
+# Configuration des trunks (vers S1 et S3)
+vlan/addport 1 3      # Port trunk vers S1
+vlan/addport 2 3
+
+vlan/addport 1 4      # Port trunk vers S3
+vlan/addport 2 4
+
+
+Switch 3
+# Création des VLANs
+vlan/create 1
+vlan/create 2
+
+# Association des ports aux VLANs (machines)
+port/setvlan 1 1      # m5 (VLAN 1)
+port/setvlan 2 2      # m6 (VLAN 2)
+
+# Configuration des trunks (vers S1 et S2)
+vlan/addport 1 3      # Port trunk vers S2
+vlan/addport 2 3
+
+vlan/addport 1 4      # Port trunk vers S1
+vlan/addport 2 4
+
+
+ROUTEURS
+Exercice 1 :
+m1 :
+ifconfig eth0 192.168.1.10 netmask 255.255.255.0 up
+route add default gw 192.168.1.254
+
+m2 :
+ifconfig eth0 192.168.2.10 netmask 255.255.255.0 up
+route add default gw 192.168.2.254
+
+m3 :
+ifconfig eth0 192.168.3.10 netmask 255.255.255.0 up
+route add default gw 192.168.3.254
+
+R1 :
+ifconfig eth0 192.168.1.254 netmask 255.255.255.0 up
+
+ifconfig eth1 192.168.2.254 netmask 255.255.255.0 up
+
+echo 1 > /proc/sys/net/ipv4/ip_forward
+
+route add -net 192.168.3.0 netmask 255.255.255.0 gw 192.168.1.253
+
+R2 :
+ifconfig eth0 192.168.1.253 netmask 255.255.255.0 up
+
+ifconfig eth1 192.168.3.254 netmask 255.255.255.0 up
+
+echo 1 > /proc/sys/net/ipv4/ip_forward
+
+route add -net 192.168.2.0 netmask 255.255.255.0 gw 192.168.1.254
+
+
+
+
+ROUTEUR
+
+- Intro TD:
+
+Commande pour R1 :
+ifconfig eth1 192.168.2.254/24
+route
+
+Commande pour m1 :
+route add -net 192.168.2.0/24 gw 192.168.1.254
+
+Commande pour m2 :
+route add -net 192.168.1.0/24 gw 192.168.2.254
+
+Commande Test :
+ping 192.168.2.1 de m1 vers m2
+traceroute 192.168.2.1 doit passer par le routeur
+
+- Exercice 1 :
+
+### **Commandes pour chaque machine**
+
+**Commande pour m1 :**
+- Configurer l’adresse IP :
+  ```bash
+  ifconfig eth0 192.168.1.1/24
+  ```
+- Route par défaut vers le routeur :
+  ```bash
+  route add default gw 192.168.1.254
+  ```
+
+***
+
+**Commande pour m2 :**
+- Configurer l’adresse IP :
+  ```bash
+  ifconfig eth0 192.168.2.1/24
+  ```
+- Route par défaut vers le routeur :
+  ```bash
+  route add default gw 192.168.2.254
+  ```
+***
+
+**Commande pour m3 :**
+- Configurer l’adresse IP :
+  ```bash
+  ifconfig eth0 192.168.3.1/24
+  ```
+- Route par défaut vers le routeur :
+  ```bash
+  route add default gw 192.168.3.254
+  ```
+***
+
+### **Commandes pour les routeurs**
+
+**Commande pour R1 :**
+- Configurer les interfaces :
+  ```bash
+  ifconfig eth0 192.168.1.254/24    # vers m1
+  ifconfig eth1 192.168.2.254/24    # vers m2 (et R2)
+  ```
+- Ajouter une route vers m3 via R2 (si besoin explicit, sinon la route par défaut sur m2/m3 suffit dans ce schéma) :
+  ```bash
+  route add -net 192.168.3.0/24 gw 192.168.2.254  # via R2
+  ```
+
+***
+
+**Commande pour R2 :**
+- Configurer les interfaces :
+  ```bash
+  ifconfig eth0 192.168.3.254/24    # vers m3
+  ifconfig eth1 192.168.2.254/24    # vers m2 (et R1)
+  ```
+- Ajouter une route vers m1 via R1 (si besoin explicit) :
+  ```bash
+  route add -net 192.168.1.0/24 gw 192.168.2.254  # via R1
+  ```
+
+***
+
+### **Test de connectivité**
+
+- Depuis n’importe quelle machine :
+  ```bash
+  ping <adresse des autres machines>
+  traceroute <adresse des autres machines>
+  ```
+
+***
+
+
+- Exercice 2 :
+
+
+## Commandes pour chaque machine
+
+**Pour m1 :**
+- Attribuer l’adresse IP :
+  ```bash
+  ifconfig eth0 192.168.1.1/24
+  ```
+- Route par défaut :
+  ```bash
+  route add default gw 192.168.1.254
+  ```
+
+**Pour m2 :**
+- Attribuer l’adresse IP :
+  ```bash
+  ifconfig eth0 192.168.2.1/24
+  ```
+- Route par défaut :
+  ```bash
+  route add default gw 192.168.2.254
+  ```
+
+**Pour m3 :**
+- Attribuer l’adresse IP :
+  ```bash
+  ifconfig eth0 192.168.3.1/24
+  ```
+- Route par défaut :
+  ```bash
+  route add default gw 192.168.3.254
+  ```
+
+***
+
+## Commandes pour les routeurs
+
+### **R1**
+- Configurer les interfaces :
+  ```bash
+  ifconfig eth0 192.168.1.254/24         # vers m1
+  ifconfig eth1 192.168.12.254/24        # vers R2
+  ifconfig eth2 192.168.13.254/24        # vers R3
+  ```
+- Table de routage :
+  ```bash
+  route add -net 192.168.2.0/24 gw 192.168.13.253      # vers m2, passe par R3
+  route add -net 192.168.3.0/24 gw 192.168.13.253      # vers m3, passe par R3
+  ```
+
+***
+
+### **R3**
+- Configurer les interfaces :
+  ```bash
+  ifconfig eth0 192.168.3.254/24         # vers m3
+  ifconfig eth1 192.168.13.253/24        # vers R1
+  ifconfig eth2 192.168.23.253/24        # vers R2
+  ```
+- Table de routage :
+  ```bash
+  route add -net 192.168.1.0/24 gw 192.168.13.254      # vers m1, passe par R1
+  route add -net 192.168.2.0/24 gw 192.168.23.254      # vers m2, passe par R2
+  ```
+
+***
+
+### **R2**
+- Configurer les interfaces :
+  ```bash
+  ifconfig eth0 192.168.2.254/24         # vers m2
+  ifconfig eth1 192.168.12.253/24        # vers R1
+  ifconfig eth2 192.168.23.254/24        # vers R3
+  ```
+- Table de routage :
+  ```bash
+  route add -net 192.168.1.0/24 gw 192.168.12.254      # vers m1, passe par R1
+  route add -net 192.168.3.0/24 gw 192.168.23.253      # vers m3, passe par R3
+  ```
+
+***
+
+## **Tests**
+
+- Depuis chaque machine, tester :
+  ```bash
+  ping <ip_des_autres_machines>
+  traceroute <ip_des_autres_machines>
+  ```
+Exemple pour m1 :
+  ```bash
+  ping 192.168.2.1
+  traceroute 192.168.3.1
+  ```
+
+***
+
+VLAN ET ROUTAGE
+
+LAN7 :
+
+Commandes à saisir :
+Sur m1 :
+
+bash
+ifconfig eth0 192.168.1.1/24
+route add default gw 192.168.1.254
+Sur m2 :
+
+bash
+ifconfig eth0 192.168.2.1/24
+route add default gw 192.168.2.254
+Sur le routeur R1 :
+
+bash
+ifconfig eth0 192.168.1.254/24      # Connecté à VLAN1 (port 0)
+ifconfig eth1 192.168.2.254/24      # Connecté à VLAN2 (port 1)
+Si les adresses sont bien configurées sur les interfaces du routeur, la table de routage devrait automatiquement comporter :
+
+192.168.1.0/24 sur eth0
+
+192.168.2.0/24 sur eth1
+
+Vérifier la table de routage :
+
+bash
+route
+
+    Vérifications & Communication
+
+Sur chaque machine :
+
+Vérifier la table de routage :
+
+bash
+route
+Tester la communication :
+
+Depuis m1 :
+
+bash
+ping 192.168.2.1
+traceroute 192.168.2.1
+Depuis m2 :
+
+bash
+ping 192.168.1.1
+traceroute 192.168.1.1
+
+- Exercice 1 :
+
+Schéma physiquem1 : port 1 du switch S1
+
+m2 : port 2 du switch S1
+
+m3 : port 1 du switch S2
+
+m4 : port 2 du switch S2
+
+R1 interface 0 : port 1 du switch S3
+
+R1 interface 1 : port 2 du switch S3
+
+S1 et S2 reliés par leur port 3
+
+S2 et S3 reliés par leur port 4 (S2) et 3 (S3)
+
+S1 et S3 reliés par leur port 4
+
+    Couche Liaison (VLAN)
+
+Ports 1 de S1, S2, S3 → VLAN 1
+
+Ports 2 de S1, S2, S3 → VLAN 2
+
+Ports 3 & 4 de S1, S2, S3 → trunks (véhiculent VLAN 1 et 2 entre switches)
+
+    Couche Réseau
+
+m1, m3 & R1 interface 0 (eth0) : réseau 192.168.1.0/24
+
+m2, m4 & R1 interface 1 (eth1) : réseau 192.168.2.0/24
+
+Exemple d’adressage :
+
+m1 : 192.168.1.1/24
+
+m3 : 192.168.1.2/24
+
+R1 eth0 : 192.168.1.254/24
+
+m2 : 192.168.2.1/24
+
+m4 : 192.168.2.2/24
+
+R1 eth1 : 192.168.2.254/24
+
+    Configurations / Commandes
+
+Machines dans VLAN 1 (m1, m3)
+Pour chaque :
+
+bash
+ifconfig eth0 192.168.1.X/24          # X = 1 pour m1, 2 pour m3
+route add default gw 192.168.1.254
+Machines dans VLAN 2 (m2, m4)
+Pour chaque :
+
+bash
+ifconfig eth0 192.168.2.X/24          # X = 1 pour m2, 2 pour m4
+route add default gw 192.168.2.254
+Routeur R1
+bash
+ifconfig eth0 192.168.1.254/24        # Connecté VLAN 1 (port 0 de S3)
+ifconfig eth1 192.168.2.254/24        # Connecté VLAN 2 (port 1 de S3)
+La table de routage est automatiquement correcte : chaque interface connectée à son réseau.
+
+Switches
+Sur chaque switch :
+
+Configurer les VLANs :
+
+Port 1 → VLAN 1
+
+Port 2 → VLAN 2
+
+Ports 3/4 → trunk (tag VLAN 1 & 2)
+
+Relier les switches via trunks selon le schéma.
+
+    Vérifications
+
+Sur chaque machine :
+
+Vérifier la table de routage :
+
+bash
+route
+Tester depuis chaque machine :
+
+bash
+ping <IP des autres machines>
+traceroute <IP des autres machines>
+Par exemple, depuis m1 :
+
+bash
+ping 192.168.2.1      # m2
+ping 192.168.1.2      # m3
+ping 192.168.2.2      # m4
+traceroute 192.168.2.2
+
+
+- Exercice 2 :
+
+Machine m1 :
+route add default gw 192.168.1.254
+
+Machine m2 :
+route add default gw 192.168.2.254
+
+Machine m3 :
+route add default gw 192.168.3.254
+
+Ajouter les routes statiques entre les deux routeurs
+
+(Chaque routeur doit savoir comment atteindre le réseau de l’autre)
+Sur R1 :
+route add -net 192.168.3.0/24 gw 192.168.2.254
+
+Sur R2 :
+route add -net 192.168.1.0/24 gw 192.168.2.253
+
+
+NE PAS OUBLIER DE COCHER FSTP LORS DE LA CREATION DES SWITCHS
+
+
+SERVICE SSH
+
+Une fois le projet démarré, on va rechercher si le service SSH est bien lancé sur les machines. Pour cela on va demander au système la liste des processus et rechercher s'il existe un programme qui aurait le nom du service :
+Soit le service est présent :
+
+    on a utilisé la commande ps x qui affiche tous les processus de la machine
+    on a filtré le résultat en recherchant toutes les lignes qui contiennent la chaîne "ssh"
+    le résultat nous montre :
+        un processus lancé avec le programme /usr/sbin/sshd
+            C'est bien le service SSH que nous recherchons; en linux les services ont souvent un "d" en plus à la fin, signifiant daemon (analogie avec un démon qui serait toujours présent, les informaticiens ont parfois de l'humour)
+        le grep ssh est lui même un processus, c'est un effet de bord à négliger
+
+Soit le service est absent
+
+Il faut le lancer avec la commande :
+/etc/init.d/ssh start
+
+Exercice 2
+Faire un script bash qui compte le nombre de processus en cours d'exécution (utilisation de la commande ps, options aux, d'un pipe et de la commande wc) et utilisez le à distance pour récupérer le nombre de processus d'une machine
+
+script:
+#!/bin/bash                                                                     
+
+ps aux | wc -l
+
+resultat:
+35
